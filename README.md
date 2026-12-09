@@ -2,7 +2,7 @@
 
 [简体中文](./README.zh-CN.md) | English
 
-![Web-to-Local Agent Bridge Hero Cover](./docs/cover.jpg)
+![Turn Your Web AI Into a Local Agent](./docs/cover-en.jpg)
 
 **Upgrade any unlimited Web AI Chat into a full-power, security-hardened Local Desktop Agent — with zero extra API token bills.**
 
