@@ -1,0 +1,442 @@
+/* Web Local Agent Bridge — Scoped Dark Glassmorphic Styles */
+
+.wla-root,
+.wla-card {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  box-sizing: border-box;
+  line-height: 1.45;
+}
+
+.wla-root * ,
+.wla-card * {
+  box-sizing: border-box;
+}
+
+/* Floating launcher pill & dock */
+.wla-dock-wrap {
+  position: fixed;
+  top: 64px;
+  right: 16px;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.wla-pill-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.wla-stop-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.92);
+  color: #ffffff;
+  border: 1px solid rgba(254, 202, 202, 0.4);
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.35);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+}
+
+.wla-stop-pill.paused {
+  background: rgba(217, 119, 6, 0.92);
+  box-shadow: 0 8px 20px rgba(217, 119, 6, 0.3);
+}
+
+.wla-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(18, 20, 26, 0.92);
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(12px);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.wla-pill:hover {
+  transform: translateY(-1px);
+  border-color: rgba(129, 140, 248, 0.65);
+}
+
+.wla-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+}
+
+.wla-dot.online {
+  background: #22c55e;
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+}
+
+.wla-panel {
+  width: 348px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  border-radius: 14px;
+  background: rgba(17, 19, 25, 0.96);
+  color: #e5e7eb;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(16px);
+  padding: 14px;
+  font-size: 12.5px;
+}
+
+.wla-panel.hidden {
+  display: none;
+}
+
+.wla-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.wla-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wla-icon-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wla-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.wla-section {
+  margin-bottom: 11px;
+}
+
+.wla-label {
+  display: block;
+  font-size: 11.5px;
+  color: #9ca3af;
+  margin-bottom: 4px;
+}
+
+.wla-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.wla-input {
+  width: 100%;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #f9fafb;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 12px;
+  outline: none;
+}
+
+.wla-input:focus {
+  border-color: #818cf8;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.wla-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f3f4f6;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.wla-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.wla-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.wla-btn-primary {
+  background: #4f46e5;
+  border-color: #6366f1;
+  color: #ffffff;
+}
+
+.wla-btn-primary:hover:not(:disabled) {
+  background: #4338ca;
+}
+
+.wla-btn-danger {
+  background: rgba(239, 68, 68, 0.18);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.wla-btn-danger:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.3);
+}
+
+.wla-status-box {
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  color: #d1d5db;
+  word-break: break-all;
+}
+
+.wla-status-box.ok {
+  border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.wla-status-box.err {
+  border-color: rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.08);
+  color: #fecaca;
+}
+
+.wla-toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wla-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.035);
+  cursor: pointer;
+  user-select: none;
+}
+
+.wla-toggle input[type="checkbox"] {
+  accent-color: #6366f1;
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.wla-warn-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  margin-left: 4px;
+}
+
+.wla-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  margin: 10px 0;
+}
+
+.wla-log {
+  max-height: 120px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 8px;
+  padding: 7px 8px;
+  color: #9ca3af;
+}
+
+.wla-log-entry {
+  margin-bottom: 3px;
+  word-break: break-word;
+}
+
+.wla-details summary {
+  cursor: pointer;
+  color: #9ca3af;
+  font-size: 11.5px;
+  user-select: none;
+}
+
+/* Inline tool-call action cards injected under Web AI <pre> blocks */
+.wla-card {
+  margin: 10px 0 14px 0;
+  border-radius: 12px;
+  background: #141720;
+  border: 1px solid rgba(129, 140, 248, 0.35);
+  color: #e5e7eb;
+  padding: 11px 13px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  font-size: 12.5px;
+}
+
+.wla-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.wla-card-title {
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wla-card-status {
+  font-size: 11.5px;
+  color: #a5b4fc;
+}
+
+.wla-card-status.ok {
+  color: #4ade80;
+}
+
+.wla-card-status.err {
+  color: #f87171;
+}
+
+.wla-call-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.wla-call-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 7px 9px;
+}
+
+.wla-call-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.wla-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 5px;
+  text-transform: uppercase;
+}
+
+.wla-badge-read {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+
+.wla-badge-write {
+  background: rgba(245, 158, 11, 0.2);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.wla-badge-exec {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.wla-tool-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  color: #f3f4f6;
+}
+
+.wla-tool-summary {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  color: #cbd5e1;
+  word-break: break-all;
+}
+
+.wla-preview {
+  margin-top: 6px;
+  max-height: 180px;
+  overflow: auto;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #d1d5db;
+}
+
+.wla-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wla-toast {
+  position: fixed;
+  bottom: 22px;
+  right: 20px;
+  z-index: 2147483001;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: rgba(17, 24, 39, 0.95);
+  border: 1px solid rgba(129, 140, 248, 0.5);
+  color: #f9fafb;
+  font-size: 12.5px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
