@@ -1,6 +1,6 @@
 /**
- * Tool-call parser & result formatter for Web Local Agent Bridge (v2.0 - 16 Tools).
- * Optimized for DeepSeek V4.1 + open-weight models.
+ * Tool-call parser & result formatter for Web Local Agent Bridge (v3.0 - 27 Tools).
+ * Optimized for DeepSeek V4.1 + Codex-class batching, apply_patch, background tasks & MCP Hub.
  */
 (function (root, factory) {
   const api = factory();
@@ -14,23 +14,34 @@
     "list_dir",
     "read_file",
     "read_document",
+    "code_outline",
+    "project_context",
     "search_files",
     "grep_text",
     "system_info",
     "web_fetch",
+    "ocr_image",
+    "list_tasks",
+    "task_logs",
+    "mcp_list",
   ]);
   const WRITE_TOOLS = new Set([
     "write_file",
     "edit_file",
+    "apply_patch",
     "delete_file",
     "move_or_copy",
   ]);
   const EXEC_TOOLS = new Set([
     "run_command",
     "run_python",
+    "start_task",
+    "task_input",
+    "task_kill",
     "clipboard",
     "open_path",
     "screenshot",
+    "mcp_call",
   ]);
   const ALL_TOOLS = new Set([...READ_TOOLS, ...WRITE_TOOLS, ...EXEC_TOOLS]);
 
@@ -39,10 +50,12 @@
     old: ["old", "old_str", "old_text", "old_content", "search", "find"],
     new: ["new", "new_str", "new_text", "new_content", "replace", "replacement"],
     content: ["content", "file_content"],
+    patch: ["patch", "diff"],
     code: ["code", "script", "python", "source"],
     command: ["command", "cmd", "shell"],
-    text: ["text", "value"],
+    text: ["text", "value", "input"],
     body: ["body", "data", "payload"],
+    arguments: ["arguments", "args", "params"],
     src: ["src", "source", "from"],
     dst: ["dst", "dest", "destination", "to"],
     mode: ["mode", "op"],
@@ -57,6 +70,7 @@
     reveal: ["reveal"],
     scope: ["scope", "type"],
     max_chars: ["max_chars", "limit"],
+    max_files: ["max_files"],
     page_start: ["page_start", "start_page"],
     page_end: ["page_end", "end_page"],
     query: ["query", "keyword"],
@@ -71,10 +85,14 @@
     glob: ["glob", "file_glob", "include"],
     timeout: ["timeout", "timeout_sec"],
     cwd: ["cwd", "workdir"],
+    task_id: ["task_id", "id"],
+    tail: ["tail", "lines"],
+    wait_ms: ["wait_ms"],
+    server: ["server", "mcp_server"],
+    mcp_tool: ["mcp_tool", "tool", "fn"],
   };
 
-  // Multi-line body fields extracted FIRST so code/HTML inside them cannot interfere with scalar tags
-  const BODY_FIELD_ORDER = ["old", "new", "content", "code", "command", "text", "body"];
+  const BODY_FIELD_ORDER = ["patch", "old", "new", "content", "code", "command", "arguments", "text", "body"];
   const SCALAR_FIELDS = [
     "path",
     "src",
@@ -91,6 +109,7 @@
     "reveal",
     "scope",
     "max_chars",
+    "max_files",
     "page_start",
     "page_end",
     "depth",
@@ -105,6 +124,11 @@
     "glob",
     "timeout",
     "cwd",
+    "task_id",
+    "tail",
+    "wait_ms",
+    "server",
+    "mcp_tool",
   ];
 
   const TOOL_ALIASES = {
@@ -117,11 +141,19 @@
     read_document: "read_document",
     read_doc: "read_document",
     read_pdf: "read_document",
+    code_outline: "code_outline",
+    repo_map: "code_outline",
+    outline: "code_outline",
+    project_context: "project_context",
+    repo_context: "project_context",
     write_file: "write_file",
     create_file: "write_file",
     edit_file: "edit_file",
     replace_in_file: "edit_file",
     patch_file: "edit_file",
+    apply_patch: "apply_patch",
+    patch: "apply_patch",
+    multi_edit: "apply_patch",
     delete_file: "delete_file",
     remove_file: "delete_file",
     move_or_copy: "move_or_copy",
@@ -143,6 +175,19 @@
     python: "run_python",
     py: "run_python",
     exec_python: "run_python",
+    start_task: "start_task",
+    start_bg: "start_task",
+    run_background: "start_task",
+    list_tasks: "list_tasks",
+    bg_tasks: "list_tasks",
+    task_logs: "task_logs",
+    task_status: "task_logs",
+    task_output: "task_logs",
+    task_input: "task_input",
+    send_input: "task_input",
+    task_kill: "task_kill",
+    kill_task: "task_kill",
+    stop_task: "task_kill",
     web_fetch: "web_fetch",
     fetch_url: "web_fetch",
     download_file: "web_fetch",
@@ -155,6 +200,11 @@
     sysinfo: "system_info",
     screenshot: "screenshot",
     capture_screen: "screenshot",
+    ocr_image: "ocr_image",
+    ocr: "ocr_image",
+    read_screen: "ocr_image",
+    mcp_list: "mcp_list",
+    mcp_call: "mcp_call",
   };
 
   function normalizeToolName(rawName) {
@@ -166,12 +216,16 @@
     const out = {};
     if (!rawArgs || typeof rawArgs !== "object") return out;
     for (const [canonical, aliases] of Object.entries(FIELD_ALIASES)) {
+      if (canonical === "mcp_tool" && tool !== "mcp_call") continue;
       for (const a of aliases) {
         if (rawArgs[a] !== undefined && out[canonical] === undefined) {
           out[canonical] = rawArgs[a];
           break;
         }
       }
+    }
+    if (tool === "mcp_call" && out.mcp_tool && !out.tool) {
+      out.tool = out.mcp_tool;
     }
     if (tool === "move_or_copy" && !out.mode) {
       out.mode = "move";
@@ -207,7 +261,12 @@
     const lowerInner = inner.toLowerCase();
 
     const useLast =
-      tagName === "content" || tagName === "code" || tagName === "body" || tagName === "script";
+      tagName === "content" ||
+      tagName === "code" ||
+      tagName === "patch" ||
+      tagName === "diff" ||
+      tagName === "body" ||
+      tagName === "script";
     const closeIdx = useLast
       ? lowerInner.lastIndexOf(closeToken)
       : lowerInner.indexOf(closeToken, contentStart);
@@ -230,16 +289,16 @@
     const args = {};
     let remaining = innerBody;
 
-    // Default mode when invoked via copy_file / cp alias
     if (rawKey === "copy_file" || rawKey === "cp") {
       args.mode = "copy";
     }
 
-    // 1. Extract body fields tailored to tool so <source> in move_or_copy isn't stolen by `code`
     const bodyFieldsForTool = BODY_FIELD_ORDER.filter((field) => {
+      if (field === "patch" && tool !== "apply_patch") return false;
       if (field === "code" && tool !== "run_python") return false;
       if (field === "body" && tool !== "web_fetch") return false;
-      if (field === "text" && tool !== "clipboard") return false;
+      if (field === "text" && tool !== "clipboard" && tool !== "task_input") return false;
+      if (field === "arguments" && tool !== "mcp_call") return false;
       return true;
     });
 
@@ -255,10 +314,11 @@
       }
     }
 
-    // 2. Extract scalar fields from remaining XML
     for (const canonical of SCALAR_FIELDS) {
       if (canonical === "target" && tool !== "open_path") continue;
       if (canonical === "save_to" && tool !== "web_fetch" && tool !== "screenshot") continue;
+      if (canonical === "mcp_tool" && tool !== "mcp_call") continue;
+      if (canonical === "server" && tool !== "mcp_call" && tool !== "mcp_list") continue;
       const aliases = FIELD_ALIASES[canonical] || [canonical];
       for (const tag of aliases) {
         const res = extractTagValue(remaining, tag, false);
@@ -268,6 +328,10 @@
           break;
         }
       }
+    }
+
+    if (tool === "mcp_call" && args.mcp_tool) {
+      args.tool = args.mcp_tool;
     }
 
     return { tool, args, risk: getRiskLevel(tool) };
@@ -303,7 +367,6 @@
     const text = String(rawText || "");
     if (!text.trim()) return [];
 
-    // Guard: ignore prompt templates / examples / tool results / read_file numbered output
     if (
       text.includes("[LOCAL_AGENT_RESULT]") ||
       text.includes("WLA_PROMPT_EXAMPLE") ||
@@ -360,16 +423,22 @@
     const a = call.args || {};
     switch (call.tool) {
       case "list_dir":
-        return `${a.path || "."} (depth=${a.depth || 2})`;
+        return `${a.path || "."} (depth=${a.depth || 3})`;
       case "read_file":
-        return `${a.path || "?"}${a.start_line || a.end_line ? ` [${a.start_line || 1}-${a.end_line || ""}]` : ""}`;
+        return `${a.path || "?"}${a.start_line || a.end_line ? ` [${a.start_line || 1}-${a.end_line || ""}]` : " (整文件)"}`;
       case "read_document":
         return `${a.path || "?"}${a.page_start ? ` (p.${a.page_start}-${a.page_end || ""})` : ""}`;
+      case "code_outline":
+        return `${a.path || "."}`;
+      case "project_context":
+        return `${a.path || "."}`;
       case "write_file":
         return `${a.path || "?"} (${String(a.content || "").split("\n").length} 行)`;
       case "edit_file":
       case "delete_file":
         return `${a.path || "?"}`;
+      case "apply_patch":
+        return `多文件补丁 (${String(a.patch || "").split("\n").length} 行)`;
       case "move_or_copy":
         return `[${a.mode || "move"}] ${a.src || "?"} -> ${a.dst || "?"}`;
       case "search_files":
@@ -380,6 +449,16 @@
         return String(a.command || "").slice(0, 95);
       case "run_python":
         return `${String(a.code || "").split("\n").length} 行 Python 脚本`;
+      case "start_task":
+        return `[后台] ${String(a.command || "").slice(0, 80)}`;
+      case "list_tasks":
+        return "查看后台任务列表";
+      case "task_logs":
+        return `${a.task_id || "?"} (tail=${a.tail || 100})`;
+      case "task_input":
+        return `${a.task_id || "?"} <- ${String(a.text || "").slice(0, 40)}`;
+      case "task_kill":
+        return `强杀 ${a.task_id || "?"}`;
       case "web_fetch":
         return `${a.method || "GET"} ${a.url || "?"}${a.save_to ? ` -> ${a.save_to}` : ""}`;
       case "clipboard":
@@ -390,26 +469,69 @@
         return `scope=${a.scope || "summary"}`;
       case "screenshot":
         return `保存至 ${a.save_to || a.path || "screenshots/auto.png"}`;
+      case "ocr_image":
+        return a.path ? `OCR ${a.path}` : "实时截屏 OCR";
+      case "mcp_list":
+        return a.server ? `列出 ${a.server} 工具` : "列出全部 MCP Server";
+      case "mcp_call":
+        return `${a.server || "?"}.${a.tool || a.mcp_tool || "?"}`;
       default:
         return JSON.stringify(a).slice(0, 80);
     }
   }
 
+  const MAX_TOTAL_FEEDBACK_CHARS = 48000;
+
+  function detectTruncatedToolBlock(rawText) {
+    const text = String(rawText || "");
+    if (
+      !text.trim() ||
+      text.includes("[LOCAL_AGENT_RESULT]") ||
+      text.includes("WLA_PROMPT_EXAMPLE") ||
+      /example\s*=\s*["']true["']/i.test(text) ||
+      /^File:\s+.+\(showing lines \d+-\d+ of \d+/m.test(text)
+    ) {
+      return null;
+    }
+    const openRe = /<tool\s+[^>]*name\s*=\s*["']([a-z0-9_]+)["'][^>]*>/gi;
+    let lastOpen = null;
+    let m;
+    while ((m = openRe.exec(text)) !== null) {
+      lastOpen = { index: m.index, end: m.index + m[0].length, tool: normalizeToolName(m[1]) || m[1] };
+    }
+    if (!lastOpen) return null;
+    const afterLast = text.slice(lastOpen.end).toLowerCase();
+    if (!afterLast.includes("</tool>")) {
+      return { truncated: true, tool: lastOpen.tool };
+    }
+    return null;
+  }
+
   function formatResultsForChat(calls, results) {
     const lines = ["[LOCAL_AGENT_RESULT]"];
+    const perCap = Math.max(6000, Math.floor((MAX_TOTAL_FEEDBACK_CHARS - 2500) / Math.max(1, results.length)));
+
     results.forEach((res, idx) => {
       const call = calls[idx] || {};
       const status = res.ok ? `OK, ${res.elapsed_ms ?? 0}ms` : "ERROR";
       const summary = summarizeCall(call);
       lines.push(`### ${idx + 1}. ${res.tool || call.tool} (${status}) — ${summary}`);
-      const body = res.ok ? String(res.output ?? "") : `Error: ${res.error || "Unknown error"}`;
+      let body = res.ok ? String(res.output ?? "") : `Error: ${res.error || "Unknown error"}`;
+      if (body.length > perCap) {
+        const h = Math.floor(perCap * 0.6);
+        const t = Math.max(500, perCap - h - 120);
+        body =
+          body.slice(0, h) +
+          `\n\n... [已按总预算折叠中间 ${body.length - h - t} 字符以防网页卡顿] ...\n\n` +
+          body.slice(-t);
+      }
       const fence = body.includes("```") ? "````" : "```";
       lines.push(`${fence}text`);
       lines.push(body);
       lines.push(fence);
     });
     lines.push(
-      "请基于以上本地工具返回结果继续推进任务。如需继续操作，请在回复末尾输出 `agent-tool` 代码块；若任务已完成，请直接总结最终结果（不要再输出工具块）。"
+      "请基于以上本地工具返回结果继续。若需继续操作请合并在末尾输出 `agent-tool` 代码块；若任务已完成且 Auto-Lint/测试通过，请直接总结最终结果（不要再输出工具块）。"
     );
     return lines.join("\n");
   }
@@ -421,6 +543,7 @@
     EXEC_TOOLS,
     getRiskLevel,
     parseToolBlock,
+    detectTruncatedToolBlock,
     summarizeCall,
     formatResultsForChat,
   };

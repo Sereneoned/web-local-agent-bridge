@@ -28,13 +28,15 @@ class TestToolsAndSandbox(unittest.TestCase):
         self.outside.write_text("TOP SECRET", encoding="utf-8")
         (self.ws / "src").mkdir()
         (self.ws / "src" / "hello.py").write_text(
-            "def greet(name):\n    return f'Hello, {name}!'\n\nprint(greet('WebAgent'))\n",
+            "def greet(name):\n    return f'Hello, {name}!'\n\nprint(greet('Agent'))\n",
             encoding="utf-8",
         )
         (self.ws / "notes_zh.txt").write_bytes("第一行\r\n第二行\r\n第三行\r\n".encode("utf-8"))
-        self.engine = LocalWorkspaceEngine(self.ws, allow_shell=True)
+        self.state_dir = Path(self._tmp.name) / "state"
+        self.engine = LocalWorkspaceEngine(self.ws, allow_shell=True, state_dir=self.state_dir)
 
     def tearDown(self) -> None:
+        self.engine.shutdown()
         self._tmp.cleanup()
 
     def test_read_list_search_grep(self) -> None:
@@ -104,18 +106,20 @@ class TestToolsAndSandbox(unittest.TestCase):
             )
 
     def test_run_command_and_no_shell(self) -> None:
-        r_cmd = self.engine.execute("run_command", {"command": 'python -c "print(\'你好LocalAgent\')"'})
+        r_cmd = self.engine.execute("run_command", {"command": 'python -c "print(\'你好Agent\')"'})
         self.assertTrue(r_cmd["ok"], r_cmd)
         self.assertIn("Exit code: 0", r_cmd["output"])
-        self.assertIn("你好LocalAgent", r_cmd["output"])
+        self.assertIn("你好Agent", r_cmd["output"])
 
-        locked = LocalWorkspaceEngine(self.ws, allow_shell=False)
+        locked = LocalWorkspaceEngine(self.ws, allow_shell=False, state_dir=self.state_dir)
         r_denied = locked.execute("run_command", {"command": "echo hi"})
+        locked.shutdown()
         self.assertFalse(r_denied["ok"])
         self.assertIn("disabled", r_denied["error"])
 
     def test_v2_full_power_tools_and_seatbelts(self) -> None:
-        fp = LocalWorkspaceEngine(self.ws, allow_shell=True, full_access=True)
+        fp = LocalWorkspaceEngine(self.ws, allow_shell=True, full_access=True, state_dir=self.state_dir)
+        self.addCleanup(fp.shutdown)
 
         # Full-access can read outside workspace
         r_out = fp.execute("read_file", {"path": str(self.outside)})
@@ -123,7 +127,7 @@ class TestToolsAndSandbox(unittest.TestCase):
         self.assertIn("TOP SECRET", r_out["output"])
 
         # OS-critical seatbelt still blocks writing into C:\Windows even in full_access mode
-        r_sys = fp.execute("write_file", {"path": r"C:\Windows\System32\vla_should_block.txt", "content": "x"})
+        r_sys = fp.execute("write_file", {"path": r"C:\Windows\System32\wla_should_block.txt", "content": "x"})
         self.assertFalse(r_sys["ok"], r_sys)
         self.assertIn("seatbelt", r_sys["error"].lower())
 
@@ -154,9 +158,9 @@ class TestToolsAndSandbox(unittest.TestCase):
         from pptx import Presentation
 
         d = docx.Document()
-        d.add_paragraph("Web AI Full Power DOCX")
+        d.add_paragraph("Web Local Agent Full Power DOCX")
         d.save(str(self.ws / "demo.docx"))
-        self.assertIn("Web AI Full Power DOCX", fp.execute("read_document", {"path": "demo.docx"})["output"])
+        self.assertIn("Web Local Agent Full Power DOCX", fp.execute("read_document", {"path": "demo.docx"})["output"])
 
         wb = openpyxl.Workbook()
         wb.active.append(["Name", "Score"])
@@ -168,9 +172,9 @@ class TestToolsAndSandbox(unittest.TestCase):
 
         prs = Presentation()
         slide = prs.slides.add_slide(prs.slide_layouts[0])
-        slide.shapes.title.text = "Web AI Slide Title"
+        slide.shapes.title.text = "Web Local Agent Slide Title"
         prs.save(str(self.ws / "demo.pptx"))
-        self.assertIn("Web AI Slide Title", fp.execute("read_document", {"path": "demo.pptx"})["output"])
+        self.assertIn("Web Local Agent Slide Title", fp.execute("read_document", {"path": "demo.pptx"})["output"])
 
         with zipfile.ZipFile(self.ws / "demo.zip", "w") as zf:
             zf.writestr("inside.txt", "hello")
@@ -180,6 +184,184 @@ class TestToolsAndSandbox(unittest.TestCase):
         r_sysinfo = fp.execute("system_info", {"scope": "summary"})
         self.assertTrue(r_sysinfo["ok"], r_sysinfo)
         self.assertIn("FULL-ACCESS", r_sysinfo["output"])
+
+    def test_v3_patch_lint_outline_tasks_ocr_and_mcp(self) -> None:
+        fp = LocalWorkspaceEngine(self.ws, allow_shell=True, full_access=True, state_dir=self.state_dir)
+        try:
+            # 1. Auto-Lint catches Python & JS syntax errors immediately on write/edit
+            r_bad_py = fp.execute("write_file", {"path": "broken.py", "content": "def oops(:\n    pass\n"})
+            self.assertTrue(r_bad_py["ok"], r_bad_py)
+            self.assertIn("SYNTAX ERROR", r_bad_py["output"])
+
+            r_good_js = fp.execute("write_file", {"path": "ok.cjs", "content": "function add(a, b) { return a + b; }\nmodule.exports = { add };\n"})
+            self.assertTrue(r_good_js["ok"], r_good_js)
+            self.assertIn("Node.js syntax OK", r_good_js["output"])
+
+            # 2. Multi-file Codex apply_patch (Update + Add + Delete) + Auto-Lint + Batch Checkpoint Rollback
+            fp.begin_checkpoint()
+            patch_str = """*** Begin Patch
+*** Update File: src/hello.py
+@@
+ def greet(name):
+-    return f'Hello, {name}!'
++    return f'Hi, {name}!'
+*** Add File: src/util.py
++def double(x):
++    return x * 2
+*** Delete File: broken.py
+*** End Patch"""
+            r_patch = fp.execute("apply_patch", {"patch": patch_str})
+            fp.end_checkpoint()
+            self.assertTrue(r_patch["ok"], r_patch)
+            self.assertIn("[UPDATE] src/hello.py", r_patch["output"])
+            self.assertIn("Python syntax OK", r_patch["output"])
+            self.assertTrue((self.ws / "src" / "util.py").exists())
+            self.assertFalse((self.ws / "broken.py").exists())
+
+            # Roll back ALL 3 file mutations in ONE batch checkpoint undo!
+            u_batch = fp.undo_last(scope="batch")
+            self.assertTrue(u_batch["ok"], u_batch)
+            self.assertEqual(u_batch["count"], 3)
+            self.assertIn("Hello", (self.ws / "src" / "hello.py").read_text(encoding="utf-8"))
+            self.assertFalse((self.ws / "src" / "util.py").exists())
+            self.assertTrue((self.ws / "broken.py").exists())
+
+            # 3. code_outline + project_context
+            (self.ws / "AGENTS.md").write_text("# Project Rules\nRun pytest before pushing.\n", encoding="utf-8")
+            r_out = fp.execute("code_outline", {"path": "."})
+            self.assertTrue(r_out["ok"], r_out)
+            self.assertIn("def greet(name)", r_out["output"])
+            self.assertIn("function add", r_out["output"])
+
+            r_ctx = fp.execute("project_context", {"path": "."})
+            self.assertTrue(r_ctx["ok"], r_ctx)
+            self.assertIn("Run pytest before pushing", r_ctx["output"])
+
+            # 4. Background tasks: start_task -> list_tasks -> task_logs -> task_input -> task_kill
+            r_bg = fp.execute(
+                "start_task",
+                {
+                    "command": 'python -u -c "import sys; print(\'BG_READY\'); line=sys.stdin.readline().strip(); print(\'ECHO:\'+line); import time; time.sleep(30)"',
+                    "wait_ms": 1200,
+                },
+            )
+            self.assertTrue(r_bg["ok"], r_bg)
+            self.assertIn("BG_READY", r_bg["output"])
+            tid = r_bg["output"].split("`")[1]
+
+            r_in = fp.execute("task_input", {"task_id": tid, "text": "WLA_V3"})
+            self.assertTrue(r_in["ok"], r_in)
+            import time as _t
+            _t.sleep(0.4)
+            r_logs = fp.execute("task_logs", {"task_id": tid, "tail": 20})
+            self.assertTrue(r_logs["ok"], r_logs)
+            self.assertIn("ECHO:WLA_V3", r_logs["output"])
+
+            r_list = fp.execute("list_tasks", {})
+            self.assertIn(tid, r_list["output"])
+            r_kill = fp.execute("task_kill", {"task_id": tid})
+            self.assertTrue(r_kill["ok"], r_kill)
+
+            # 5. Native Windows 11 WinRT OCR on a freshly rendered PNG
+            from PIL import Image, ImageDraw
+            img = Image.new("RGB", (480, 120), "white")
+            draw = ImageDraw.Draw(img)
+            draw.text((24, 38), "AGENT 2026 TEST", fill="black")
+            img_path = self.ws / "ocr_sample.png"
+            img.save(str(img_path))
+            r_ocr = fp.execute("ocr_image", {"path": "ocr_sample.png"})
+            self.assertTrue(r_ocr["ok"], r_ocr)
+            self.assertIn("2026", r_ocr["output"])
+
+            # 6. Portable real Stdio MCP Hub JSON-RPC 2.0 test using an in-test Python mock MCP server
+            mock_mcp_py = self.ws / "_mock_mcp_server.py"
+            mock_mcp_py.write_text(
+                "\n".join([
+                    "import json, sys",
+                    "while True:",
+                    "    line = sys.stdin.readline()",
+                    "    if not line:",
+                    "        break",
+                    "    line = line.strip()",
+                    "    if not line:",
+                    "        continue",
+                    "    msg = json.loads(line)",
+                    "    mid = msg.get('id')",
+                    "    m = msg.get('method')",
+                    "    if m == 'initialize':",
+                    "        res = {'protocolVersion':'2024-11-05','capabilities':{},'serverInfo':{'name':'mock','version':'1.0'}}",
+                    "    elif m == 'tools/list':",
+                    "        res = {'tools':[{'name':'echo_ping','description':'Echo test','inputSchema':{'type':'object','properties':{'msg':{'type':'string'}}}}]}",
+                    "    elif m == 'tools/call':",
+                    "        val = (msg.get('params',{}).get('arguments') or {}).get('msg','ok')",
+                    "        res = {'content':[{'type':'text','text':f'PONG:{val}'}]}",
+                    "    else:",
+                    "        continue",
+                    "    if mid is not None:",
+                    "        sys.stdout.write(json.dumps({'jsonrpc':'2.0','id':mid,'result':res}) + '\\n')",
+                    "        sys.stdout.flush()",
+                ]) + "\n",
+                encoding="utf-8",
+            )
+            mock_cfg = self.ws / "_mock_mcp_servers.json"
+            mock_cfg.write_text(
+                json.dumps({"mcpServers": {"mock-echo": {"description": "Portable test MCP", "command": sys.executable, "args": ["-u", str(mock_mcp_py)]}}}),
+                encoding="utf-8",
+            )
+            fp.mcp_hub.config_path = mock_cfg
+            r_mcp_list = fp.execute("mcp_list", {})
+            self.assertTrue(r_mcp_list["ok"], r_mcp_list)
+            self.assertIn("mock-echo", r_mcp_list["output"])
+
+            r_ld_tools = fp.execute("mcp_list", {"server": "mock-echo"})
+            self.assertTrue(r_ld_tools["ok"], r_ld_tools)
+            self.assertIn("echo_ping", r_ld_tools["output"])
+
+            r_ld_ver = fp.execute("mcp_call", {"server": "mock-echo", "tool": "echo_ping", "arguments": '{"msg": "v31"}'})
+            self.assertTrue(r_ld_ver["ok"], r_ld_ver)
+            self.assertIn("PONG:v31", r_ld_ver["output"])
+        finally:
+            fp.shutdown()
+
+    def test_v31_warm_shell_fuzzy_edit_disk_checkpoints_and_bookmarks(self) -> None:
+        st_dir = Path(self._tmp.name) / "v31_state"
+        eng1 = LocalWorkspaceEngine(self.ws, allow_shell=True, full_access=True, state_dir=st_dir)
+        try:
+            # 1. Warm persistent shell keeps env var & cd across consecutive calls!
+            r1 = eng1.execute("run_command", {"command": "$env:WLA_WARM_TEST = 'OK_31'; Set-Location src"})
+            self.assertTrue(r1["ok"], r1)
+            r2 = eng1.execute("run_command", {"command": "Write-Output ($env:WLA_WARM_TEST + '|' + (Split-Path -Leaf (Get-Location)))"})
+            self.assertTrue(r2["ok"], r2)
+            self.assertIn("OK_31|src", r2["output"])
+
+            # 2. edit_file fuzzy match (trailing space + indentation drift)
+            (self.ws / "fuzzy.py").write_text("def calc(x):   \n    y = x + 1\n    return y\n", encoding="utf-8")
+            eng1.begin_checkpoint()
+            r_fz = eng1.execute(
+                "edit_file",
+                {
+                    "path": "fuzzy.py",
+                    "old": "def calc(x):\n  y = x + 1\n  return y",
+                    "new": "def calc(x):\n    return x + 2",
+                },
+            )
+            eng1.end_checkpoint()
+            self.assertTrue(r_fz["ok"], r_fz)
+            self.assertIn("[fuzzy matched]", r_fz["output"])
+            self.assertIn("return x + 2", (self.ws / "fuzzy.py").read_text(encoding="utf-8"))
+        finally:
+            eng1.shutdown()
+
+        # 3. Persistent disk checkpoint survives full engine restart!
+        eng2 = LocalWorkspaceEngine(self.ws, allow_shell=True, full_access=True, state_dir=st_dir)
+        try:
+            self.assertEqual(eng2.checkpoint_count(), 1)
+            self.assertIn(str(self.ws.resolve()), eng2.recent_workspaces())
+            u = eng2.undo_last(scope="batch")
+            self.assertTrue(u["ok"], u)
+            self.assertIn("y = x + 1", (self.ws / "fuzzy.py").read_text(encoding="utf-8"))
+        finally:
+            eng2.shutdown()
 
 
 class TestHttpBridgeSecurityAndE2E(unittest.TestCase):
@@ -195,6 +377,7 @@ class TestHttpBridgeSecurityAndE2E(unittest.TestCase):
             token=self.token,
             allow_shell=True,
             lock_workspace=True,
+            state_dir=Path(self._tmp.name) / "srv_state",
         )
         self.port = self.state.port
         self.thread = threading.Thread(target=self.srv.serve_forever, daemon=True)
@@ -202,6 +385,7 @@ class TestHttpBridgeSecurityAndE2E(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.srv.shutdown()
+        self.state.engine.shutdown()
         self.srv.server_close()
         self.thread.join(timeout=3)
         self._tmp.cleanup()
@@ -287,6 +471,29 @@ class TestHttpBridgeSecurityAndE2E(unittest.TestCase):
         self.assertEqual(len(data["results"]), 3)
         self.assertTrue(all(r["ok"] for r in data["results"]))
         self.assertIn("BETA_2", data["results"][2]["output"])
+
+    def test_parallel_readonly_batch_and_total_budget(self) -> None:
+        # Create two 35 KB files so combined output > 45 KB triggers batch budget spill cleanly
+        (self.ws / "big1.txt").write_text(("A" * 80 + "\n") * 450, encoding="utf-8")
+        (self.ws / "big2.txt").write_text(("B" * 80 + "\n") * 450, encoding="utf-8")
+        st, data = self._req(
+            "POST",
+            "/batch",
+            body={
+                "calls": [
+                    {"tool": "read_file", "args": {"path": "big1.txt"}},
+                    {"tool": "read_file", "args": {"path": "big2.txt"}},
+                    {"tool": "list_dir", "args": {"path": "."}},
+                ]
+            },
+            headers={"X-Local-Agent-Token": self.token, "Origin": "https://chatgpt.com"},
+        )
+        self.assertEqual(st, 200, data)
+        self.assertEqual(len(data["results"]), 3)
+        self.assertTrue(all(r["ok"] for r in data["results"]))
+        combined_len = sum(len(r["output"]) for r in data["results"])
+        self.assertLessEqual(combined_len, 49000)
+        self.assertIn("Full output saved at:", data["results"][0]["output"])
 
 
 class TestExtensionArtifactsAndJsParser(unittest.TestCase):
@@ -427,6 +634,61 @@ assert.strictEqual(v2Calls[3].tool, 'read_document');
 assert.strictEqual(v2Calls[3].args.path, 'C:\\Docs\\paper.pdf');
 assert.strictEqual(v2Calls[4].tool, 'open_path');
 assert.strictEqual(v2Calls[4].args.reveal, 'true');
+
+// 8. v3.0 tools: apply_patch, code_outline, start_task, ocr_image, mcp_list, mcp_call (including nested <tool> tag!)
+const v3Block = `
+<tool name="apply_patch">
+<patch>
+*** Begin Patch
+*** Update File: a.py
+@@
+-x = 1
++x = 2
+*** End Patch
+</patch>
+</tool>
+<tool name="code_outline">
+<path>src</path>
+</tool>
+<tool name="start_task">
+<command>npm run dev</command>
+</tool>
+<tool name="ocr_image">
+</tool>
+<tool name="mcp_call">
+<server>local-desktop</server>
+<mcp_tool>desktop_list_windows</mcp_tool>
+<arguments>{"limit": 10}</arguments>
+</tool>
+<tool name="mcp_call">
+<server>local-desktop</server>
+<tool>desktop_version</tool>
+<arguments>{}</arguments>
+</tool>
+`;
+const v3Calls = parser.parseToolBlock(v3Block, { isAgentFence: true });
+assert.strictEqual(v3Calls.length, 6);
+assert.strictEqual(v3Calls[0].tool, 'apply_patch');
+assert.ok(v3Calls[0].args.patch.includes('*** Update File: a.py'));
+assert.strictEqual(v3Calls[1].tool, 'code_outline');
+assert.strictEqual(v3Calls[2].tool, 'start_task');
+assert.strictEqual(v3Calls[3].tool, 'ocr_image');
+assert.strictEqual(v3Calls[4].tool, 'mcp_call');
+assert.strictEqual(v3Calls[4].args.server, 'local-desktop');
+assert.strictEqual(v3Calls[4].args.tool, 'desktop_list_windows');
+assert.strictEqual(v3Calls[5].tool, 'mcp_call');
+assert.strictEqual(v3Calls[5].args.tool, 'desktop_version');
+
+// 9. v3.1 truncation detection + total feedback budget protection
+const truncSample = '<tool name="write_file">\n<path>big.py</path>\n<content>\nprint(1)\n';
+const truncInfo = parser.detectTruncatedToolBlock(truncSample);
+assert.ok(truncInfo && truncInfo.truncated === true && truncInfo.tool === 'write_file');
+assert.strictEqual(parser.detectTruncatedToolBlock(v3Block), null);
+const hugeFeedback = parser.formatResultsForChat(
+  [{ tool: 'read_file', args: { path: 'a.txt' } }, { tool: 'read_file', args: { path: 'b.txt' } }],
+  [{ ok: true, tool: 'read_file', elapsed_ms: 5, output: 'X'.repeat(40000) }, { ok: true, tool: 'read_file', elapsed_ms: 5, output: 'Y'.repeat(40000) }]
+);
+assert.ok(hugeFeedback.length < 52000, 'Feedback exceeded total budget: ' + hugeFeedback.length);
 
 console.log('JS_PARSER_TESTS_OK');
 """

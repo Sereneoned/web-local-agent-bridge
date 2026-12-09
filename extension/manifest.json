@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Web Local Agent Bridge",
-  "version": "2.1.1",
-  "description": "Upgrade any web-based AI chat into a safe, full-power local desktop Agent with 16 built-in tools (files, Office/PDF, Python/Shell, web fetch, desktop automation) and 60-step Undo.",
+  "version": "3.1.0",
+  "description": "Upgrade any web-based AI chat into a Codex-class local desktop Agent: 27 built-in tools (multi-file apply_patch, Auto-Lint, Repo Map, warm PowerShell session, background tasks, Win11 native OCR, PDF/Office) + universal stdio MCP bus + disk-persisted Checkpoints.",
   "permissions": [
     "storage"
   ],

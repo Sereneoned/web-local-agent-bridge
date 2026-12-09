@@ -1,19 +1,19 @@
 /* Web Local Agent Bridge — Scoped Dark Glassmorphic Styles */
 
-.wla-root,
-.wla-card {
+.vla-root,
+.vla-card {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
   box-sizing: border-box;
   line-height: 1.45;
 }
 
-.wla-root * ,
-.wla-card * {
+.vla-root * ,
+.vla-card * {
   box-sizing: border-box;
 }
 
 /* Floating launcher pill & dock */
-.wla-dock-wrap {
+.vla-dock-wrap {
   position: fixed;
   top: 64px;
   right: 16px;
@@ -24,13 +24,13 @@
   gap: 8px;
 }
 
-.wla-pill-row {
+.vla-pill-row {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.wla-stop-pill {
+.vla-stop-pill {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -46,12 +46,12 @@
   user-select: none;
 }
 
-.wla-stop-pill.paused {
+.vla-stop-pill.paused {
   background: rgba(217, 119, 6, 0.92);
   box-shadow: 0 8px 20px rgba(217, 119, 6, 0.3);
 }
 
-.wla-pill {
+.vla-pill {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -69,12 +69,12 @@
   transition: transform 0.12s ease, border-color 0.15s ease;
 }
 
-.wla-pill:hover {
+.vla-pill:hover {
   transform: translateY(-1px);
   border-color: rgba(129, 140, 248, 0.65);
 }
 
-.wla-dot {
+.vla-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -82,12 +82,12 @@
   flex-shrink: 0;
 }
 
-.wla-dot.online {
+.vla-dot.online {
   background: #22c55e;
   box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
 }
 
-.wla-panel {
+.vla-panel {
   width: 348px;
   max-height: calc(100vh - 120px);
   overflow-y: auto;
@@ -101,11 +101,11 @@
   font-size: 12.5px;
 }
 
-.wla-panel.hidden {
+.vla-panel.hidden {
   display: none;
 }
 
-.wla-header {
+.vla-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -114,7 +114,7 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.wla-title {
+.vla-title {
   font-size: 13.5px;
   font-weight: 700;
   color: #ffffff;
@@ -123,7 +123,7 @@
   gap: 7px;
 }
 
-.wla-icon-btn {
+.vla-icon-btn {
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #cbd5e1;
@@ -133,29 +133,29 @@
   cursor: pointer;
 }
 
-.wla-icon-btn:hover {
+.vla-icon-btn:hover {
   background: rgba(255, 255, 255, 0.08);
   color: #fff;
 }
 
-.wla-section {
+.vla-section {
   margin-bottom: 11px;
 }
 
-.wla-label {
+.vla-label {
   display: block;
   font-size: 11.5px;
   color: #9ca3af;
   margin-bottom: 4px;
 }
 
-.wla-row {
+.vla-row {
   display: flex;
   gap: 6px;
   align-items: center;
 }
 
-.wla-input {
+.vla-input {
   width: 100%;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -166,12 +166,12 @@
   outline: none;
 }
 
-.wla-input:focus {
+.vla-input:focus {
   border-color: #818cf8;
   background: rgba(255, 255, 255, 0.09);
 }
 
-.wla-btn {
+.vla-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -188,36 +188,36 @@
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.wla-btn:hover:not(:disabled) {
+.vla-btn:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.15);
 }
 
-.wla-btn:disabled {
+.vla-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.wla-btn-primary {
+.vla-btn-primary {
   background: #4f46e5;
   border-color: #6366f1;
   color: #ffffff;
 }
 
-.wla-btn-primary:hover:not(:disabled) {
+.vla-btn-primary:hover:not(:disabled) {
   background: #4338ca;
 }
 
-.wla-btn-danger {
+.vla-btn-danger {
   background: rgba(239, 68, 68, 0.18);
   border-color: rgba(239, 68, 68, 0.45);
   color: #fca5a5;
 }
 
-.wla-btn-danger:hover:not(:disabled) {
+.vla-btn-danger:hover:not(:disabled) {
   background: rgba(239, 68, 68, 0.3);
 }
 
-.wla-status-box {
+.vla-status-box {
   padding: 8px 10px;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.04);
@@ -227,24 +227,24 @@
   word-break: break-all;
 }
 
-.wla-status-box.ok {
+.vla-status-box.ok {
   border-color: rgba(34, 197, 94, 0.35);
   background: rgba(34, 197, 94, 0.08);
 }
 
-.wla-status-box.err {
+.vla-status-box.err {
   border-color: rgba(239, 68, 68, 0.4);
   background: rgba(239, 68, 68, 0.08);
   color: #fecaca;
 }
 
-.wla-toggle-list {
+.vla-toggle-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.wla-toggle {
+.vla-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -256,14 +256,14 @@
   user-select: none;
 }
 
-.wla-toggle input[type="checkbox"] {
+.vla-toggle input[type="checkbox"] {
   accent-color: #6366f1;
   width: 15px;
   height: 15px;
   cursor: pointer;
 }
 
-.wla-warn-tag {
+.vla-warn-tag {
   font-size: 10px;
   padding: 1px 5px;
   border-radius: 4px;
@@ -272,13 +272,13 @@
   margin-left: 4px;
 }
 
-.wla-divider {
+.vla-divider {
   height: 1px;
   background: rgba(255, 255, 255, 0.08);
   margin: 10px 0;
 }
 
-.wla-log {
+.vla-log {
   max-height: 120px;
   overflow-y: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -289,12 +289,12 @@
   color: #9ca3af;
 }
 
-.wla-log-entry {
+.vla-log-entry {
   margin-bottom: 3px;
   word-break: break-word;
 }
 
-.wla-details summary {
+.vla-details summary {
   cursor: pointer;
   color: #9ca3af;
   font-size: 11.5px;
@@ -302,7 +302,7 @@
 }
 
 /* Inline tool-call action cards injected under Web AI <pre> blocks */
-.wla-card {
+.vla-card {
   margin: 10px 0 14px 0;
   border-radius: 12px;
   background: #141720;
@@ -313,7 +313,7 @@
   font-size: 12.5px;
 }
 
-.wla-card-head {
+.vla-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -322,7 +322,7 @@
   flex-wrap: wrap;
 }
 
-.wla-card-title {
+.vla-card-title {
   font-weight: 700;
   color: #fff;
   display: flex;
@@ -330,41 +330,41 @@
   gap: 7px;
 }
 
-.wla-card-status {
+.vla-card-status {
   font-size: 11.5px;
   color: #a5b4fc;
 }
 
-.wla-card-status.ok {
+.vla-card-status.ok {
   color: #4ade80;
 }
 
-.wla-card-status.err {
+.vla-card-status.err {
   color: #f87171;
 }
 
-.wla-call-list {
+.vla-call-list {
   display: flex;
   flex-direction: column;
   gap: 6px;
   margin-bottom: 10px;
 }
 
-.wla-call-item {
+.vla-call-item {
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
   padding: 7px 9px;
 }
 
-.wla-call-meta {
+.vla-call-meta {
   display: flex;
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
 }
 
-.wla-badge {
+.vla-badge {
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -373,38 +373,38 @@
   text-transform: uppercase;
 }
 
-.wla-badge-read {
+.vla-badge-read {
   background: rgba(59, 130, 246, 0.2);
   color: #93c5fd;
   border: 1px solid rgba(59, 130, 246, 0.35);
 }
 
-.wla-badge-write {
+.vla-badge-write {
   background: rgba(245, 158, 11, 0.2);
   color: #fcd34d;
   border: 1px solid rgba(245, 158, 11, 0.4);
 }
 
-.wla-badge-exec {
+.vla-badge-exec {
   background: rgba(239, 68, 68, 0.2);
   color: #fca5a5;
   border: 1px solid rgba(239, 68, 68, 0.4);
 }
 
-.wla-tool-name {
+.vla-tool-name {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-weight: 700;
   color: #f3f4f6;
 }
 
-.wla-tool-summary {
+.vla-tool-summary {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 11.5px;
   color: #cbd5e1;
   word-break: break-all;
 }
 
-.wla-preview {
+.vla-preview {
   margin-top: 6px;
   max-height: 180px;
   overflow: auto;
@@ -418,14 +418,93 @@
   color: #d1d5db;
 }
 
-.wla-card-actions {
+.vla-live-box {
+  margin-bottom: 9px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(99, 102, 241, 0.45);
+  padding: 8px 10px;
+}
+
+.vla-live-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #a5b4fc;
+  margin-bottom: 5px;
+}
+
+.vla-live-tail {
+  max-height: 140px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #86efac;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+
+.vla-task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.vla-ws-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.vla-ws-chip {
+  background: rgba(99, 102, 241, 0.14);
+  border: 1px solid rgba(99, 102, 241, 0.32);
+  color: #c7d2fe;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  max-width: 155px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vla-ws-chip:hover {
+  background: rgba(99, 102, 241, 0.3);
+  color: #ffffff;
+}
+
+.vla-card.truncated {
+  border-color: rgba(245, 158, 11, 0.6);
+  background: #1c1914;
+}
+
+.vla-kbd-hint {
+  font-size: 10.5px;
+  color: #6b7280;
+  margin-top: 6px;
+}
+
+.vla-card-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.wla-toast {
+.vla-toast {
   position: fixed;
   bottom: 22px;
   right: 20px;
